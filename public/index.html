@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>千円札の一生</title>
+<style>
+  /* 縦一列の読み物。上に札と年の帯、下に文が一行ずつ積もる */
+  :root {
+    --bg: #f2efe9; --paper: #faf8f4; --ink: #2a2724; --ink-soft: #6c665f; --ink-faint: #9d958b;
+    --line: #dcd6cc; --accent: #6b5a45; --danger: #a83d2c;
+    --bill-a: #e6dcc6; --bill-b: #d8c9a8; --bill-ink: #5b4a33;
+    --font-text: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    --font-ui: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #1c1a18; --paper: #25221f; --ink: #ebe5db; --ink-soft: #b1a89c; --ink-faint: #7e766c; --line: #3a3530; --accent: #cfb592; --danger: #e08a76; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --bg: #1c1a18; --paper: #25221f; --ink: #ebe5db; --ink-soft: #b1a89c; --ink-faint: #7e766c; --line: #3a3530; --accent: #cfb592; --danger: #e08a76; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-text); line-height: 1.9;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width: 640px; margin: 0 auto; padding-block: 24px 120px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+  button:hover { border-color: var(--ink-faint); }
+  button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); padding: 12px 24px; font-size: 17px; }
+  [hidden] { display: none !important; }
+
+  /* 最初の画面 */
+  #title { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-block: 18vh 12vh; text-align: center; gap: 20px; }
+  #title h1 { text-wrap: balance; }
+  #title h1 { font-size: 30px; font-weight: 500; letter-spacing: .2em; margin: 0; }
+  #title p { color: var(--ink-soft); margin: 0; }
+  #title small { color: var(--ink-faint); }
+
+  /* 遊ぶ画面 */
+  .bar { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); padding: 12px 0 14px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); z-index: 2; }
+  .bar .meta { flex: 1; min-width: 0; }
+  .bar .year { font-size: 26px; letter-spacing: .06em; }
+  .bar .sub { font-size: 12px; color: var(--ink-faint); font-family: var(--font-ui); }
+  .bar .ctrl { display: flex; flex-direction: column; gap: 6px; }
+  .bar .ctrl button { font-size: 13px; padding: 4px 10px; font-family: var(--font-ui); }
+  .bar .ctrl button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .bar .year, .bar .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 480px) {
+    .bar { gap: 10px; }
+    .bar .year { font-size: 20px; }
+    .bill { width: 100px; }
+    .bill .k { width: 26px; height: 26px; font-size: 14px; left: 8px; }
+    .bill .v { left: 40px; font-size: 11px; }
+    .bill .s, .bill .y { font-size: 8px; right: 7px; }
+  }
+
+  /* 架空の千円札 */
+  .bill { --wear: 0; width: 132px; aspect-ratio: 2.1 / 1; border-radius: 4px; position: relative; flex: none;
+    background: linear-gradient(135deg, var(--bill-a), var(--bill-b)); border: 1px solid var(--bill-ink);
+    color: var(--bill-ink); font-family: var(--font-ui);
+    filter: sepia(calc(var(--wear) * .7)) saturate(calc(1 - var(--wear) * .4));
+    transform: rotate(calc(var(--wear) * -3deg)); transition: filter 1.2s, transform 1.2s, opacity 1.2s; }
+  .bill::before { content: ""; position: absolute; inset: 4px; border: 1px solid currentColor; border-radius: 2px; opacity: .45; }
+  .bill::after { content: ""; position: absolute; inset: 0; border-radius: 4px; opacity: var(--wear);
+    background: linear-gradient(90deg, transparent 49.4%, rgba(60,40,20,.35) 50%, transparent 50.6%),
+                linear-gradient(0deg, transparent 48.5%, rgba(60,40,20,.25) 50%, transparent 51.5%),
+                linear-gradient(90deg, transparent 24.6%, rgba(60,40,20,.18) 25%, transparent 25.4%); }
+  .bill .k { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid currentColor; display: grid; place-items: center; font-family: "Hiragino Mincho ProN", serif; font-size: 18px; }
+  .bill .s { position: absolute; right: 10px; top: 8px; font-size: 9px; letter-spacing: .08em; }
+  .bill .y { position: absolute; right: 10px; bottom: 7px; font-size: 9px; }
+  .bill .v { position: absolute; left: 54px; top: 50%; transform: translateY(-50%); font-size: 13px; letter-spacing: .25em; font-family: "Hiragino Mincho ProN", serif; }
+  .bill.era1 { --bill-a: #e3d3b4; --bill-b: #cdb48a; --bill-ink: #5e4527; }
+  .bill.era2 { --bill-a: #d9e2ea; --bill-b: #b7c6d4; --bill-ink: #2f4a63; }
+  .bill.era3 { --bill-a: #dfe8dc; --bill-b: #bccdb6; --bill-ink: #34503a; }
+  .bill.sleeping { opacity: .45; }
+  .bill.gone { opacity: .25; filter: grayscale(1); }
+
+  /* 文章 */
+  #log { padding-top: 20px; }
+  .line { margin: 0 0 4px; opacity: 0; transform: translateY(4px); animation: in .6s ease forwards; }
+  @keyframes in { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .line { animation: none; opacity: 1; transform: none; } }
+  .story-head { margin-top: 28px; font-size: 13px; color: var(--ink-faint); font-family: var(--font-ui); letter-spacing: .05em; }
+  .story { padding-left: 14px; border-left: 2px solid var(--line); font-size: 17px; }
+  .story.para { margin-top: 14px; }
+  .reveal { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; font-size: 14px; }
+  .reveal li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  .reveal .d { color: var(--ink-faint); font-family: var(--font-ui); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 3px; }
+  .reveal .t { color: var(--ink-soft); }
+  .skip { margin: 26px 0 6px; text-align: center; color: var(--ink-soft); letter-spacing: .12em; font-size: 15px; }
+  .peek { text-align: center; color: var(--ink-faint); font-size: 14px; }
+  .end-head { margin-top: 36px; font-size: 13px; color: var(--ink-faint); font-family: var(--font-ui); }
+  .closing { margin-top: 28px; text-align: center; font-size: 17px; color: var(--accent); }
+  .yours { padding-left: 14px; border-left: 2px solid var(--accent); font-size: 17px; }
+  #hint { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); text-align: center; color: var(--ink-faint); font-size: 12px; font-family: var(--font-ui); pointer-events: none; }
+
+  /* 最後の選択と結果 */
+  .panel { margin-top: 28px; padding: 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .choices button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .panel input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .panel .err { color: var(--danger); font-size: 13px; min-height: 1.4em; font-family: var(--font-ui); }
+  .result h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+  .result .label { color: var(--ink-faint); font-size: 12px; font-family: var(--font-ui); }
+  .result .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="title">
+    <h1>千円札の一生</h1>
+    <p>一枚の千円札が、刷られてから最期を迎えるまで。<br>見えるのは、誰かがその札を持っているあいだだけ。</p>
+    <button class="primary" id="start">千円札を一枚、受け取る</button>
+    <small>画面のタップ・クリック・スペースキーで、次の行へ進みます。</small>
+  </section>
+
+  <section id="play" hidden>
+    <div class="bar">
+      <div class="bill" id="bill"><span class="k">千</span><span class="v">壱千</span><span class="s" id="bill-serial"></span><span class="y" id="bill-year"></span></div>
+      <div class="meta">
+        <div class="year" id="now-year"></div>
+        <div class="sub" id="now-sub"></div>
+      </div>
+      <div class="ctrl">
+        <button id="auto" aria-pressed="false">自動で進む</button>
+      </div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+
+    <div class="panel" id="choice" hidden>
+      <div class="choices" role="group" aria-label="使い道">
+        <button data-c="use" aria-pressed="false">使う</button>
+        <button data-c="give" aria-pressed="false">誰かに渡す</button>
+        <button data-c="keep" aria-pressed="false">しまっておく</button>
+      </div>
+      <input id="note" maxlength="40" placeholder="一行、書いてもいい（なくてもいい）">
+      <div class="err" id="choice-err"></div>
+      <button class="primary" id="decide">決める</button>
+    </div>
+
+    <div class="panel result" id="result" hidden>
+      <div class="label">この札の一生</div>
+      <h2 id="r-title"></h2>
+      <div id="r-summary"></div>
+      <div class="label" style="margin-top:16px">答え合わせ　この札を持っていた人たち</div>
+      <ul class="reveal" id="r-reveal"></ul>
+      <div class="row">
+        <button class="primary" id="again">もう一枚、受け取る</button>
+      </div>
+      <div class="label" id="r-seed" style="margin-top:12px"></div>
+    </div>
+  </section>
+  <div id="hint" hidden>▼ タップで次へ</div>
+</main>
+
+<script src="seeds.js"></script>
+<script src="engine.js"></script>
+<script>
+(() => {
+  const E = window.SenEngine;
+  E.setSeeds(window.SEN_SEEDS);
+  const $ = (id) => document.getElementById(id);
+  const log = $('log'), bill = $('bill');
+  let steps = [], ev = null, seedNum = 0, autoTimer = null, busy = false, choice = null, finished = false;
+
+  const eraClass = (y) => y < 1985 ? 'era1' : y < 2005 ? 'era2' : 'era3';
+
+  function setBill(wear, year, cls) {
+    bill.style.setProperty('--wear', Math.min(1, wear / 90).toFixed(2));
+    bill.classList.remove('sleeping', 'gone');
+    if (cls) bill.classList.add(cls);
+    if (year) $('now-year').textContent = year + '年';
+  }
+
+  function add(text, cls, delay) {
+    const p = document.createElement('p');
+    p.className = 'line ' + (cls || '');
+    p.textContent = text;
+    if (delay) p.style.animationDelay = delay + 's';
+    log.appendChild(p);
+    p.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    return p;
+  }
+
+  // 1枚の一生を「1回のタップで出る単位」の並びにする（物語は1段落ずつ。段落の中の行は順に現れる）
+  function buildSteps(ev) {
+    const s = [];
+    for (const it of ev.items) {
+      if (it.kind === 'pass') s.push({ run: () => { setBill(it.wear, it.year); add(it.line, 'skip'); }, wait: 1300 });
+      if (it.kind === 'story') {
+        s.push({ run: () => { setBill(it.wear, it.year); $('now-sub').textContent = `${it.date.replace(/^\d+年/, '')}　${it.stay}`; add(`${it.heading}　${it.stay}`, 'story-head'); }, wait: 900 });
+        it.paras.forEach((para, pi) => s.push({
+          run: () => para.forEach((l, li) => add(l, 'story' + (pi > 0 && li === 0 ? ' para' : ''), li * 0.45)),
+          wait: 1400 + para.length * 1100,
+        }));
+      }
+      if (it.kind === 'sleep') {
+        s.push({ run: () => { setBill(it.wear, it.year, 'sleeping'); $('now-sub').textContent = 'しまい込まれている'; add(it.line, 'skip'); }, wait: 1800 });
+        it.peeks.forEach(pk => s.push({ run: () => { $('now-year').textContent = pk.slice(0, pk.indexOf('年') + 1); add(pk, 'peek'); }, wait: 2000 }));
+      }
+      if (it.kind === 'end') {
+        s.push({ run: () => { setBill(it.wear, it.year, it.player ? null : 'gone'); $('now-sub').textContent = it.player ? 'いま' : ev.endLabel; add(it.heading, 'end-head'); }, wait: 1200 });
+        it.lines.forEach(l => s.push({ run: () => add(l, 'story'), wait: 2300 }));
+        s.push({ run: () => { add(it.closing, 'closing'); it.player ? showChoice() : showResult(); }, wait: 0, last: true });
+      }
+    }
+    return s;
+  }
+
+  function next() {
+    if (busy || finished || !steps.length) return;
+    const st = steps.shift();
+    st.run();
+    if (st.last) { finished = true; stopAuto(); $('hint').hidden = true; }
+    if (autoTimer !== null && !finished) schedule(st.wait);
+  }
+  function schedule(ms) { clearTimeout(autoTimer); autoTimer = setTimeout(next, Math.max(500, ms)); }
+  function stopAuto() { clearTimeout(autoTimer); autoTimer = null; $('auto').setAttribute('aria-pressed', 'false'); }
+
+  function start(seed) {
+    seedNum = seed;
+    const r = E.simulate(seedNum);
+    ev = E.toEvents(r);
+    steps = buildSteps(ev);
+    log.innerHTML = '';
+    choice = null; finished = false;
+    $('choice').hidden = true; $('result').hidden = true;
+    $('note').value = ''; $('choice-err').textContent = '';
+    document.querySelectorAll('.choices button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    bill.className = 'bill ' + eraClass(ev.printedYear);
+    bill.style.setProperty('--wear', 0);
+    $('bill-serial').textContent = ev.serial;
+    $('bill-year').textContent = ev.printedYear;
+    $('now-year').textContent = ev.printedYear + '年';
+    $('now-sub').textContent = '刷られたばかり';
+    $('title').hidden = true; $('play').hidden = false; $('hint').hidden = false;
+    add(`${ev.printedYear}年。一枚の千円札が刷られる。記番号 ${ev.serial}。`, 'skip');
+    window.scrollTo(0, 0);
+  }
+
+  function showChoice() { $('choice').hidden = false; $('choice').scrollIntoView({ behavior: 'smooth', block: 'end' }); }
+
+  function showResult(extra) {
+    $('r-title').textContent = `${ev.printedYear}年に刷られた千円札　${ev.serial}`;
+    $('r-summary').textContent = ev.summary + (extra || '');
+    const ul = $('r-reveal');
+    ul.innerHTML = '';
+    for (const h of ev.reveal) {
+      const li = document.createElement('li');
+      const d = document.createElement('span'); d.className = 'd'; d.textContent = h.date;
+      const w = document.createElement('span'); w.innerHTML = '';
+      w.append(h.who + '　');
+      const t = document.createElement('span'); t.className = 't'; t.textContent = `「${h.title}」`;
+      w.append(t);
+      li.append(d, w);
+      ul.append(li);
+    }
+    $('r-seed').textContent = `この札の番号：${seedNum}（リンクの末尾に #s${seedNum} を付けると、同じ一生をもう一度見られます）`;
+    $('result').hidden = false;
+    setTimeout(() => $('result').scrollIntoView({ behavior: 'smooth', block: 'end' }), 300);
+  }
+
+  // 入力
+  $('start').addEventListener('click', (e) => { e.stopPropagation(); const m = /^#s(\d+)$/.exec(location.hash) || /[?&]seed=(\d+)/.exec(location.search); start(m ? Number(m[1]) : (Date.now() % 1e9)); });
+  $('again').addEventListener('click', (e) => { e.stopPropagation(); start(Date.now() % 1e9); });
+  $('play').addEventListener('click', (e) => { if (e.target.closest('button, input, .panel')) return; next(); });
+  document.addEventListener('keydown', (e) => {
+    if ($('play').hidden || e.target.tagName === 'INPUT') return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
+  });
+  $('auto').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (autoTimer !== null) return stopAuto();
+    $('auto').setAttribute('aria-pressed', 'true');
+    autoTimer = 0; next();
+  });
+
+  document.querySelectorAll('.choices button').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    choice = b.dataset.c;
+    document.querySelectorAll('.choices button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('choice-err').textContent = '';
+  }));
+  $('decide').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!choice) { $('choice-err').textContent = '使い道を一つ選んでください'; return; }
+    const note = $('note').value.trim();
+    const last = { use: 'レジの皿に、千円札を置く。', give: '千円札を、手渡す。', keep: '千円札を、手帳のいちばん後ろのページに挟む。' }[choice];
+    const label = { use: '使った', give: '誰かに渡した', keep: 'しまっておいた' }[choice];
+    $('choice').hidden = true;
+    if (note) add(`「${note}」`, 'yours');
+    add(last, 'yours');
+    add('この札の一生は、まだ続く。', 'closing');
+    showResult(`最後の持ち主はあなた。${label}。`);
+  });
+})();
+</script>
+</body>
+</html>

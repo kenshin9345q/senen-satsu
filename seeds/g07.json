@@ -1,0 +1,40 @@
+{
+ "id": "g07",
+ "title": "募金箱",
+ "author": "self",
+ "generic": true,
+ "entry": [
+  "atm",
+  "change",
+  "hand",
+  "wallet"
+ ],
+ "exit": [
+  {
+   "to": "offering",
+   "p": 1
+  }
+ ],
+ "age": [
+  15,
+  80
+ ],
+ "stay": [
+  "1h",
+  "2d"
+ ],
+ "heaviness": 0,
+ "emotion": [
+  "warm"
+ ],
+ "weight": 0.35,
+ "texts": [
+  {
+   "from": 1965,
+   "to": 2026,
+   "short": true,
+   "body": "財布の中で、数珠の玉がころころ当たる。線香の匂い。どこかの帰りらしい。\n駅前。「ご協力お願いします」の声の前を、足音が通り過ぎて、止まる。五歩、戻る。\n四つに折られて、箱の口に入れられる。"
+  }
+ ],
+ "who": {}
+}
